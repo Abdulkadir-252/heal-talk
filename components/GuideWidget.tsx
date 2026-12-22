@@ -6,6 +6,18 @@ import { GUIDE_STARTERS, GUIDE_WELCOME } from "@/lib/guide.ts";
 
 type Turn = { role: "user" | "assistant"; content: string };
 const SEEN_KEY = "healtalk-guide-seen";
+const PATH = /(\/(?:psychologists\/[A-Za-z0-9_-]+|psychologists|appointments|messages|settings|help|privacy|register|login|assistant)\b)/;
+
+/** Plain text with the site paths the guide mentions turned into links. */
+function Linked({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(PATH).map((part, i) => (i % 2
+        ? <a key={i} href={part} className="font-bold underline">{part.startsWith("/psychologists/") ? "Open profile" : part}</a>
+        : part))}
+    </>
+  );
+}
 
 /** The chat bubble on every page: welcomes visitors and answers questions about how Heal Talk works. */
 export function GuideWidget() {
@@ -90,7 +102,8 @@ export function GuideWidget() {
             {turns.map((t, i) => (
               <div key={i} className={`flex ${t.role === "user" ? "justify-end" : "justify-start"}`}>
                 <p className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-2 ${t.role === "user" ? "bg-pine text-white" : "bg-lilac-soft"}`}>
-                  {t.content || (busy && i === turns.length - 1 ? "…" : "")}
+                  {t.role === "assistant" ? <Linked text={t.content} /> : t.content}
+                  {!t.content && busy && i === turns.length - 1 ? "…" : ""}
                 </p>
               </div>
             ))}

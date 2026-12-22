@@ -5,6 +5,7 @@ import { BookingPanel } from "@/components/BookingPanel.tsx";
 import { MessageButton } from "@/components/MessageButton.tsx";
 import { getSessionUser } from "@/lib/auth.ts";
 import { prisma } from "@/lib/db.ts";
+import { photoUrl } from "@/lib/photo.ts";
 import { minutesToLabel, WEEKDAYS } from "@/lib/time.ts";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function PsychologistPage({ params }: { params: Promise<{ i
     <div className="grid gap-8 lg:grid-cols-[1fr_26rem]">
       <article className="space-y-6">
         <header className="flex items-center gap-4">
-          <Avatar name={p.user.name} size={80} />
+          <Avatar name={p.user.name} size={96} src={photoUrl(p.userId, p.photoUpdatedAt)} />
           <div>
             <h1 className="text-3xl font-bold">{p.user.name}</h1>
             <p className="text-muted">{p.title}, {p.yearsExperience} years of practice</p>

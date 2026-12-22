@@ -2,9 +2,11 @@ import { redirect } from "next/navigation";
 import { AccountActions } from "@/components/AccountActions.tsx";
 import { AccountForm } from "@/components/AccountForm.tsx";
 import { AvailabilityEditor } from "@/components/AvailabilityEditor.tsx";
+import { PhotoUpload } from "@/components/PhotoUpload.tsx";
 import { ProfileForm } from "@/components/ProfileForm.tsx";
 import { getSessionUser } from "@/lib/auth.ts";
 import { prisma } from "@/lib/db.ts";
+import { photoUrl } from "@/lib/photo.ts";
 
 export const metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -24,6 +26,7 @@ export default async function SettingsPage() {
       {me.isDemo && profile && <p className="ok">You're viewing the demo psychologist. Create your own account to edit a profile.</p>}
       {profile && (
         <>
+          <section className="panel"><h2 className="mb-4 text-xl font-bold">Profile photo</h2><PhotoUpload name={me.name} initialUrl={photoUrl(me.id, profile.photoUpdatedAt)} readOnly={me.isDemo} /></section>
           <section className="panel"><h2 className="mb-4 text-xl font-bold">Public profile</h2><ProfileForm initial={profile} readOnly={me.isDemo} /></section>
           <section className="panel"><h2 className="mb-4 text-xl font-bold">Weekly hours</h2>
             <AvailabilityEditor initial={profile.availability.map(({ weekday, startMinute, endMinute }) => ({ weekday, startMinute, endMinute }))} readOnly={me.isDemo} />

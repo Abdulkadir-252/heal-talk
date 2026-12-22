@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export type PsychSummary = {
   userId: string; name: string; title: string; bio: string; specialties: string[]; languages: string[];
-  sessionPrice: number; yearsExperience: number; isDemo: boolean; nextSlot?: string | null;
+  sessionPrice: number; yearsExperience: number; isDemo: boolean; nextSlot?: string | null; photo?: string | null;
 };
 
 export function initials(name: string) {
@@ -19,7 +19,11 @@ function tone(name: string) {
   return TONES[h % TONES.length];
 }
 
-export function Avatar({ name, size = 56 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 56, src }: { name: string; size?: number; src?: string | null }) {
+  if (src) {
+    // The name is always shown next to the photo, so the image itself is decorative.
+    return <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 rounded-full object-cover ring-1 ring-line" style={{ width: size, height: size }} />;
+  }
   const [bg, fg] = tone(name);
   return (
     <span
@@ -40,7 +44,7 @@ export function PsychCard({ p }: { p: PsychSummary }) {
   return (
     <article className="group relative flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 transition-shadow hover:shadow-[0_10px_30px_-18px_rgba(20,48,42,0.45)] sm:p-6">
       <div className="flex items-start gap-4">
-        <Avatar name={p.name} size={64} />
+        <Avatar name={p.name} size={64} src={p.photo} />
         <div className="min-w-0">
           <h3 className="text-xl font-bold">
             <Link className="after:absolute after:inset-0" href={`/psychologists/${p.userId}`}>{p.name}</Link>

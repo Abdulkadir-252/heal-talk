@@ -9,7 +9,7 @@ export const GUIDE_WELCOME =
   "Hi, welcome to Heal Talk. I'm the site guide. I can explain how booking works, help you find a psychologist, " +
   "or show you around. What would you like to know?";
 
-export const GUIDE_STARTERS = ["How do I book a session?", "How do video sessions work?", "Can I cancel?", "Is it private?", "I'm a psychologist"];
+export const GUIDE_STARTERS = ["Help me find a psychologist for anxiety", "How do I book a session?", "How do video sessions work?", "Can I cancel?", "Is it private?", "I'm a psychologist"];
 
 const FACTS = {
   book: "To book: open Find a psychologist, pick someone whose specialties and languages suit you, choose a free 50-minute time in their calendar (Turkey time) and confirm. You need a free patient account first. The psychologist gets a message straight away.",
@@ -41,21 +41,93 @@ const TOPICS: [keyof typeof FACTS, RegExp][] = [
   ["hours", /hour|time|when|available|müsait|saat/],
 ];
 
-/** Answers from the built-in facts. Used when the AI isn't configured. */
-export function guideReply(question: string): string {
+/** A listed psychologist as the guide sees them: public profile facts and the next free time. */
+export type GuidePsych = {
+  id: string; name: string; title: string; specialties: string[]; languages: string[];
+  price: number; years: number; isDemo: boolean; nextFree: Date | null;
+};
+
+// What people say, in English and Turkish, mapped to words that appear in psychologists' specialties.
+const NEEDS: [RegExp, RegExp][] = [
+  [/anxi|panic|worr|nervous|kayg|endişe|panik/, /anxi|panic/],
+  [/depress|sad|low mood|hopeless|empty|depresyon|mutsuz|üzgün/, /depress|self-esteem/],
+  [/stress|burn ?out|overwhelm|work|job|stres|tükenmiş|iş /, /stress|work|burn/],
+  [/sleep|insomnia|uyku|uyuyam/, /sleep/],
+  [/couple|relationship|partner|marri|divorc|family|ilişki|evlilik|çift|aile|boşan/, /relationship|couple|family|communication/],
+  [/trauma|abuse|ptsd|accident|war|travma|istismar|savaş/, /trauma/],
+  [/grief|loss|died|death|bereave|yas|kayıp|vefat/, /grief|loss/],
+  [/child|kid|\bsons?\b|daughter|parent|teen|çocu|ebeveyn|oğl|kızım/, /child|parent|teen/],
+  [/confiden|self.?esteem|özgüven/, /self-esteem|confidence/],
+  [/student|exam|university|öğrenci|sınav|üniversite/, /student|exam/],
+  [/migra|refugee|moved|abroad|göç|mülteci/, /migration|adjust/],
+  [/mindful|meditat|farkındalık/, /mindful/],
+];
+const LANGS: [RegExp, string][] = [
+  [/english|ingilizce/, "English"], [/turkish|türkçe/, "Turkish"], [/arabic|arapça/, "Arabic"],
+  [/somali/, "Somali"], [/german|almanca/, "German"], [/french|fransızca/, "French"], [/kurdish|kürtçe/, "Kurdish"],
+];
+
+function lower(s: string): string {
   // Both lowercase forms: Turkish turns "I" into a dotless "ı", which would break English matches.
-  const q = `${question.toLowerCase()} ${question.toLocaleLowerCase("tr-TR")}`;
+  return `${s.toLowerCase()} ${s.toLocaleLowerCase("tr-TR")}`;
+}
+
+function when(d: Date | null): string {
+  if (!d) return "no free time in the next two weeks";
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Istanbul", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return `next free ${f.format(d)} (Turkey time)`;
+}
+
+function describe(p: GuidePsych): string {
+  return `${p.name}, ${p.title}${p.isDemo ? " (example profile)" : ""}: ${p.specialties.join(", ")}; speaks ${p.languages.join(", ")}; ` +
+    `${p.years} years' experience; ${p.price} TL per session; ${when(p.nextFree)}. Profile: /psychologists/${p.id}`;
+}
+
+/** Psychologists whose specialties or languages match what the person wrote, best first. */
+export function recommend(question: string, dir: GuidePsych[], max = 3): GuidePsych[] {
+  const q = lower(question);
+  const needs = NEEDS.filter(([said]) => said.test(q)).map(([, spec]) => spec);
+  const langs = LANGS.filter(([said]) => said.test(q)).map(([, l]) => l);
+  if (!needs.length && !langs.length) return [];
+  const scored = dir.map((p) => {
+    const specs = p.specialties.join(" ").toLowerCase();
+    const need = needs.filter((re) => re.test(specs)).length;
+    const lang = langs.filter((l) => p.languages.includes(l)).length;
+    return { p, need, lang };
+  }).filter((s) => (needs.length ? s.need > 0 : true) && (langs.length ? s.lang > 0 : true));
+  scored.sort((a, b) => b.need - a.need || Number(a.p.isDemo) - Number(b.p.isDemo) ||
+    (a.p.nextFree?.getTime() ?? Infinity) - (b.p.nextFree?.getTime() ?? Infinity));
+  return scored.slice(0, max).map((s) => s.p);
+}
+
+/** The directory as plain lines for the AI's instructions. */
+export function directoryText(dir: GuidePsych[]): string {
+  return dir.length ? dir.map((p) => `- ${describe(p)}`).join("\n") : "- (No psychologists are listed right now.)";
+}
+
+/** Answers from the built-in facts and the live directory. Used when the AI isn't configured. */
+export function guideReply(question: string, dir: GuidePsych[] = []): string {
+  const q = lower(question);
   if (/^(hi|hello|hey|merhaba|selam|salam)\b/.test(question.trim().toLowerCase())) return GUIDE_WELCOME;
   if (/thank|teşekkür|sağ ?ol/.test(q)) return "You're welcome. If you need anything else, I'm here.";
+  const picks = /i('| a)?m a (psycholog|therap|doctor)/.test(q) ? [] : recommend(question, dir);
+  if (picks.length) {
+    return `These psychologists may suit you:\n\n${picks.map(describe).join("\n\n")}\n\n` +
+      "Open a profile to see all their free times and book. You need a free patient account to book.";
+  }
   const hits = TOPICS.filter(([, re]) => re.test(q)).map(([k]) => FACTS[k]);
   if (hits.length) return hits.slice(0, 2).join("\n\n");
   return "I can help with booking, finding a psychologist, video sessions, cancelling, prices, privacy and accounts. " +
     "Try asking, for example, \"How do I book a session?\". If you're struggling right now, the Get help now page lists who to call.";
 }
 
-export function guideSystem(viewer: string): string {
+export function guideSystem(viewer: string, dir: GuidePsych[] = []): string {
   return `You are the site guide for Heal Talk, an online platform where people in Turkey book 50-minute video sessions with licensed psychologists.
-Your job: welcome visitors, explain how the site works, and point them to the right page. You are not a therapist and give no mental-health advice; for that, suggest booking a session or, for signed-in patients, the Assistant page.
+Your job: welcome visitors, explain how the site works, help them choose a psychologist, and point them to the right page. You are not a therapist and give no mental-health advice or diagnosis; for that, suggest booking a session or, for signed-in patients, the Assistant page.
+
+Psychologists listed on the site right now (the only ones that exist; never invent others, prices or times):
+${directoryText(dir)}
+When someone describes what they want help with or a language, suggest up to three matching psychologists from this list with their specialties, price and next free time, and give the profile path exactly as written (for example /psychologists/abc123) so they can open it. Profiles marked "example profile" are demonstration accounts: say so if you suggest one.
 
 Facts about the site (only state these; if something isn't covered, say you're not sure and suggest the page most likely to help):
 ${Object.values(FACTS).map((f) => `- ${f}`).join("\n")}
@@ -63,5 +135,5 @@ ${Object.values(FACTS).map((f) => `- ${f}`).join("\n")}
 - Heal Talk is not an emergency service. In danger, call 112 in Turkey.
 
 The person you're talking to: ${viewer}.
-Keep replies to 1 to 4 short sentences, friendly and plain, no headings or lists. Reply in the language they write in. Never ask for health details, passwords or payment information.`;
+Keep replies short (up to 4 sentences, or a few lines when suggesting psychologists), warm and plain. Write plain text: no markdown, headings, bold or tables. Reply in the language they write in. Never ask for health details, passwords or payment information.`;
 }

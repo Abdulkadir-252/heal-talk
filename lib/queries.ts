@@ -1,5 +1,6 @@
 import { prisma } from "./db.ts";
 import type { PsychSummary } from "@/components/PsychCard.tsx";
+import { photoUrl } from "./photo.ts";
 
 export async function listPsychologists(filter: { q?: string; specialty?: string; language?: string } = {}): Promise<PsychSummary[]> {
   const rows = await prisma.psychologistProfile.findMany({
@@ -15,7 +16,7 @@ export async function listPsychologists(filter: { q?: string; specialty?: string
   });
   return rows.map((r) => ({
     userId: r.userId, name: r.user.name, title: r.title, bio: r.bio, specialties: r.specialties, languages: r.languages,
-    sessionPrice: r.sessionPrice, yearsExperience: r.yearsExperience, isDemo: r.user.isDemo,
+    sessionPrice: r.sessionPrice, yearsExperience: r.yearsExperience, isDemo: r.user.isDemo, photo: photoUrl(r.userId, r.photoUpdatedAt),
   }));
 }
 

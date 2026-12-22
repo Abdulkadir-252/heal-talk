@@ -16,8 +16,8 @@ Heal Talk started as my graduation project at Ostim Technical University (2025â€
 
 | For | Features |
 |---|---|
-| Patients | Search psychologists by specialty and language; book from real free times; cancel; live chat with typing and "seen" indicators; peer-to-peer video sessions; daily mood check-ins with a 14-day chart; box-breathing exercise; an AI wellbeing assistant (Claude); download or delete all their data |
-| Psychologists | Sign up with a licence number and wait for verification; edit their public profile and weekly hours; see today's sessions; chat with their patients; run video sessions; mark sessions completed |
+| Patients | Search psychologists by specialty and language; book from real free times; cancel; live chat with typing and "seen" indicators; peer-to-peer video sessions with screen sharing, full screen, a connection-quality indicator and a session timer; a site guide that suggests matching psychologists with their next free time; daily mood check-ins with a 14-day chart; box-breathing exercise; an AI wellbeing assistant (Claude); download or delete all their data |
+| Psychologists | Sign up with a licence number and wait for verification; edit their public profile, profile photo and weekly hours; see today's sessions; chat with their patients; run video sessions; mark sessions completed |
 | Admins | Approve or reject psychologists; suspend and reactivate accounts; platform stats; an audit log of admin actions |
 | Everyone | Crisis safety: words that suggest self-harm, in English or Turkish, always bring up Turkey's emergency number 112, in chat, mood notes and the assistant, whether or not the AI is switched on |
 

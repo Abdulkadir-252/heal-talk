@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getSessionUser } from "@/lib/auth.ts";
 import { CRISIS_MESSAGE, detectCrisis } from "@/lib/crisis.ts";
 import { GUIDE_MODEL, guideReply, guideSystem } from "@/lib/guide.ts";
+import { guideDirectory } from "@/lib/guideDirectory.ts";
 import { clientIp, HttpError, parseBody, route } from "@/lib/http.ts";
 import { guideLimiter } from "@/lib/limits.ts";
 import { guideSchema } from "@/lib/validation.ts";
@@ -18,9 +19,11 @@ export const POST = route(async (req: Request) => {
   const last = messages.at(-1)!;
   if (last.role !== "user") throw new HttpError(400, "The last message must be yours.");
   const crisis = detectCrisis(last.content);
+  // The guide still answers if the directory can't be loaded; it just can't suggest anyone.
+  const dir = await guideDirectory().catch((err) => { console.error("guide directory error", err); return []; });
 
   if (!client) {
-    const text = crisis ? `${CRISIS_MESSAGE}\n\nThe Get help now page lists more places to call.` : guideReply(last.content);
+    const text = crisis ? `${CRISIS_MESSAGE}\n\nThe Get help now page lists more places to call.` : guideReply(last.content, dir);
     return new Response(text, { headers: headers(crisis) });
   }
 
@@ -33,21 +36,21 @@ export const POST = route(async (req: Request) => {
       try {
         const stream = client.beta.messages.stream({
           model: GUIDE_MODEL,
-          max_tokens: 600,
+          max_tokens: 900,
           betas: ["server-side-fallback-2026-07-01"],
           fallbacks: "default",
           output_config: { effort: "low" },
-          system: guideSystem(viewer),
+          system: guideSystem(viewer, dir),
           messages,
         });
         for await (const event of stream) {
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") controller.enqueue(encoder.encode(event.delta.text));
         }
         const final = await stream.finalMessage();
-        if (final.stop_reason === "refusal") controller.enqueue(encoder.encode(guideReply(last.content)));
+        if (final.stop_reason === "refusal") controller.enqueue(encoder.encode(guideReply(last.content, dir)));
       } catch (err) {
         console.error("guide error", err);
-        controller.enqueue(encoder.encode(guideReply(last.content)));
+        controller.enqueue(encoder.encode(guideReply(last.content, dir)));
       } finally {
         controller.close();
       }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GUIDE_WELCOME, guideReply, guideSystem } from "./guide.ts";
+import { GUIDE_WELCOME, type GuidePsych, guideReply, guideSystem, recommend } from "./guide.ts";
 
 test("greets visitors", () => {
   assert.equal(guideReply("Hello!"), GUIDE_WELCOME);
@@ -25,4 +25,45 @@ test("the AI prompt carries the rules and who is asking", () => {
   assert.match(s, /not a therapist/);
   assert.match(s, /112/);
   assert.match(s, /not signed in/);
+});
+
+const DIR: GuidePsych[] = [
+  { id: "p1", name: "Dr. Elif Arslan", title: "Clinical Psychologist", specialties: ["Anxiety", "Panic attacks", "Stress"], languages: ["Turkish", "English"], price: 1400, years: 9, isDemo: true, nextFree: new Date("2027-01-04T09:00:00Z") },
+  { id: "p2", name: "Amina Yusuf", title: "Trauma-Informed Therapist", specialties: ["Trauma", "Grief"], languages: ["English", "Somali", "Arabic"], price: 1500, years: 8, isDemo: false, nextFree: null },
+  { id: "p3", name: "Mert Kaya", title: "Counselling Psychologist", specialties: ["Depression", "Self-esteem"], languages: ["Turkish"], price: 1100, years: 6, isDemo: false, nextFree: new Date("2027-01-05T10:00:00Z") },
+];
+
+test("recommends psychologists that match the need, in English and Turkish", () => {
+  assert.deepEqual(recommend("I have a lot of anxiety", DIR).map((p) => p.id), ["p1"]);
+  assert.deepEqual(recommend("Kaygı ve panik atak yaşıyorum", DIR).map((p) => p.id), ["p1"]);
+  assert.deepEqual(recommend("someone who speaks Somali", DIR).map((p) => p.id), ["p2"]);
+  assert.deepEqual(recommend("I feel depressed and sad", DIR).map((p) => p.id), ["p3"]);
+  assert.deepEqual(recommend("how do I book", DIR), []);
+});
+
+test("the offline guide names matching psychologists with a profile link and next time", () => {
+  const r = guideReply("Help me find a psychologist for anxiety", DIR);
+  assert.match(r, /Dr\. Elif Arslan/);
+  assert.match(r, /\/psychologists\/p1/);
+  assert.match(r, /example profile/);
+  assert.match(r, /1400 TL/);
+  assert.match(r, /Turkey time/);
+  // A psychologist asking to join gets the joining facts, not recommendations.
+  assert.match(guideReply("I'm a psychologist, can I join?", DIR), /licence/);
+});
+
+test("the AI prompt lists only the real directory", () => {
+  const s = guideSystem("a visitor", DIR);
+  assert.match(s, /Amina Yusuf/);
+  assert.match(s, /\/psychologists\/p3/);
+  assert.match(s, /never invent/);
+  assert.match(guideSystem("a visitor", []), /No psychologists are listed/);
+});
+
+test("understands Turkish word forms and keeps anxiety apart from work stress", () => {
+  const kids: GuidePsych = { ...DIR[0], id: "k1", specialties: ["Children", "Parenting"], isDemo: false };
+  const can: GuidePsych = { ...DIR[0], id: "c1", specialties: ["Sleep", "Work stress"], isDemo: false };
+  assert.deepEqual(recommend("Çocuğum için psikolog arıyorum", [...DIR, kids]).map((p) => p.id), ["k1"]);
+  assert.deepEqual(recommend("I have anxiety", [...DIR, can]).map((p) => p.id), ["p1"]);
+  assert.deepEqual(recommend("work stress is too much", [...DIR, can]).map((p) => p.id), ["c1", "p1"]); // real profiles before example ones
 });

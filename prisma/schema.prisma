@@ -68,6 +68,8 @@ model PsychologistProfile {
   yearsExperience Int
   licenseNumber   String
   verification    Verification @default(PENDING)
+  photoUpdatedAt  DateTime? // set while a photo exists; also versions the photo URL
+  photo           ProfilePhoto?
   availability    AvailabilityRule[]
 }
 
@@ -164,4 +166,14 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
+}
+
+// A psychologist's portrait, kept apart from the profile so listing pages never load image bytes.
+// Resized in the browser before upload and checked by its file signature on the server.
+model ProfilePhoto {
+  userId    String              @id
+  profile   PsychologistProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  data      Bytes
+  type      String // image/webp, image/jpeg or image/png
+  updatedAt DateTime            @updatedAt
 }
