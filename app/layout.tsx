@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
 import Link from "next/link";
+import { GuideWidget } from "@/components/GuideWidget.tsx";
 import { Nav } from "@/components/Nav.tsx";
 import "./globals.css";
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </nav>
           </div>
         </footer>
+        <GuideWidget />
       </body>
     </html>
   );

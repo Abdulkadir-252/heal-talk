@@ -26,8 +26,9 @@ check "psychologists can't book" 403 "$(req psy POST /api/appointments "{\"psych
 check "demo profile is read-only" 403 "$(req psy PUT /api/me/profile '{"title":"x","bio":"long enough bio text here","specialties":["a1"],"languages":["en"],"sessionPrice":1,"yearsExperience":1}')"
 
 check "slots for a verified psychologist" 200 "$(req anon GET "/api/psychologists/$PSY_ID/slots")"
-SLOT=$(sed -E 's/.*"slots":\["([^"]+)".*/\1/' "$TMP/body")
-[ -n "$SLOT" ] && [ "$SLOT" != "$(cat "$TMP/body")" ] || { echo "FAIL no free slots returned"; exit 1; }
+# The latest free slot: far enough ahead that a patient may still cancel it (5-hour rule).
+SLOT=$(grep -o '"[0-9]\{4\}-[0-9][0-9]-[0-9][0-9]T[^"]*"' "$TMP/body" | tail -1 | tr -d '"')
+[ -n "$SLOT" ] || { echo "FAIL no free slots returned"; exit 1; }
 
 check "register needs a long password" 400 "$(req a POST /api/auth/register "{\"name\":\"Ada\",\"email\":\"ada-$STAMP@example.com\",\"password\":\"short\",\"role\":\"PATIENT\"}")"
 check "register patient A" 201 "$(req a POST /api/auth/register "{\"name\":\"Ada\",\"email\":\"ada-$STAMP@example.com\",\"password\":\"long-enough-pw\",\"role\":\"PATIENT\"}")"
@@ -38,6 +39,16 @@ check "register patient B" 201 "$(req b POST /api/auth/register "{\"name\":\"Ben
 check "time outside opening hours refused" 422 "$(req a POST /api/appointments "{\"psychologistId\":\"$PSY_ID\",\"startsAt\":\"2030-01-01T03:17:00Z\"}")"
 check "A books a free slot" 201 "$(req a POST /api/appointments "{\"psychologistId\":\"$PSY_ID\",\"startsAt\":\"$SLOT\",\"reason\":\"Exam stress\"}")"
 APPT=$(field id)
+check "the psychologist is notified of the booking" 200 "$(req psy GET /api/notifications)"
+grep -q "New appointment: Ada" "$TMP/body" || { echo "FAIL psychologist got no booking notification"; exit 1; }
+grep -q '"unread":0' "$TMP/body" && { echo "FAIL notification should be unread"; exit 1; }
+echo "ok   booking notification reached the psychologist"; pass=$((pass + 1))
+check "the patient gets a confirmation" 200 "$(req a GET /api/notifications)"
+grep -q "Booked: Dr. Elif Arslan" "$TMP/body" || { echo "FAIL patient got no confirmation"; exit 1; }
+check "mark notifications read" 200 "$(req psy POST /api/notifications '{}')"
+check "unread count is now zero" 200 "$(req psy GET /api/notifications)"
+grep -q '"unread":0' "$TMP/body" || { echo "FAIL unread count not cleared"; exit 1; }
+check "notifications need a session" 401 "$(req anon GET /api/notifications)"
 check "B can't take the same slot" 409 "$(req b POST /api/appointments "{\"psychologistId\":\"$PSY_ID\",\"startsAt\":\"$SLOT\"}")"
 check "the slot is no longer offered" 200 "$(req anon GET "/api/psychologists/$PSY_ID/slots")"
 grep -q "\"$SLOT\"" "$TMP/body" && { echo "FAIL booked slot still listed"; exit 1; }
@@ -65,16 +76,37 @@ check "mood out of range refused" 400 "$(req a POST /api/mood '{"mood":9}')"
 check "assistant answers without an API key" 200 "$(req a POST /api/assistant '{"messages":[{"role":"user","content":"I feel anxious"}]}')"
 
 check "A cancels" 200 "$(req a PATCH "/api/appointments/$APPT" '{"action":"cancel"}')"
+check "the psychologist is told about the cancellation" 200 "$(req psy GET /api/notifications)"
+grep -q "Ada cancelled the session" "$TMP/body" || { echo "FAIL no cancellation notification"; exit 1; }
 check "cancelling twice is refused" 422 "$(req a PATCH "/api/appointments/$APPT" '{"action":"cancel"}')"
 check "B can now book the freed slot" 201 "$(req b POST /api/appointments "{\"psychologistId\":\"$PSY_ID\",\"startsAt\":\"$SLOT\"}")"
 
 check "demo admin sign-in" 200 "$(req adm POST /api/auth/demo '{"role":"admin"}')"
 check "admin page" 200 "$(req adm GET /admin)"
+check "admin sees all appointments" 200 "$(req adm GET "/admin/appointments?status=ALL&when=all")"
+grep -q "Ben" "$TMP/body" || { echo "FAIL admin appointment list is missing a booking"; exit 1; }
+check "admin search by patient" 200 "$(req adm GET "/admin/appointments?status=CANCELLED&when=all&q=ada-$STAMP")"
+grep -q "Cancelled" "$TMP/body" || { echo "FAIL admin search found nothing"; exit 1; }
+check "patients can't open the admin list" 307 "$(req b GET /admin/appointments)"
 check "demo admin is read-only" 403 "$(req adm PATCH "/api/admin/users/$PSY_ID" '{"status":"SUSPENDED"}')"
 check "patients can't use admin APIs" 403 "$(req a PATCH "/api/admin/users/$PSY_ID" '{"status":"SUSPENDED"}')"
 
+check "profile update" 200 "$(req b PUT /api/me/account '{"name":"Ben Kaya","phone":"+90 555 111 22 33","language":"Turkish"}')"
+check "profile phone must be a phone number" 400 "$(req b PUT /api/me/account '{"name":"Ben","phone":"<script>"}')"
+check "demo profiles are read-only" 403 "$(req psy PUT /api/me/account '{"name":"Someone Else"}')"
+
+check "site guide welcomes visitors without an account" 200 "$(req anon POST /api/guide '{"messages":[{"role":"user","content":"How do I book a session?"}]}')"
+grep -q "Find a psychologist" "$TMP/body" || { echo "FAIL guide didn't explain booking"; exit 1; }
+check "site guide explains the cancellation rule" 200 "$(req anon POST /api/guide '{"messages":[{"role":"user","content":"Can I cancel?"}]}')"
+grep -q "5 hours" "$TMP/body" || { echo "FAIL guide didn't give the 5-hour rule"; exit 1; }
+check "site guide shows emergency help" 200 "$(req anon POST /api/guide '{"messages":[{"role":"user","content":"I WANT TO KILL MYSELF"}]}')"
+grep -q "112" "$TMP/body" || { echo "FAIL guide crisis reply missing 112"; exit 1; }
+echo "ok   guide crisis reply includes 112"; pass=$((pass + 1))
+check "site guide rejects an empty question" 400 "$(req anon POST /api/guide '{"messages":[]}')"
+
 check "data export" 200 "$(req a GET /api/me/export)"
 grep -q "Slept well" "$TMP/body" || { echo "FAIL export missing mood note"; exit 1; }
+grep -q "New appointment\|Booked:" "$TMP/body" || { echo "FAIL export missing notifications"; exit 1; }
 check "delete account" 200 "$(req a DELETE /api/me)"
 check "deleted account can't sign in" 401 "$(req a POST /api/auth/login "{\"email\":\"ada-$STAMP@example.com\",\"password\":\"long-enough-pw\"}")"
 check "wrong password" 401 "$(req b POST /api/auth/login "{\"email\":\"ben-$STAMP@example.com\",\"password\":\"wrong-password\"}")"

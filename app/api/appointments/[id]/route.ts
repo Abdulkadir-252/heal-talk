@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth.ts";
 import { prisma } from "@/lib/db.ts";
 import { emitTo } from "@/lib/emit.ts";
 import { HttpError, parseBody, route } from "@/lib/http.ts";
+import { cancellationNote, notify } from "@/lib/notify.ts";
 import { appointmentActionSchema } from "@/lib/validation.ts";
 
 export const PATCH = route(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
@@ -22,5 +23,9 @@ export const PATCH = route(async (req: Request, ctx: { params: Promise<{ id: str
   });
   if (updated.count === 0) throw new HttpError(409, "This appointment was changed a moment ago. Refresh to see it.");
   for (const uid of [appt.patientId, appt.psychologistId]) emitTo(`user:${uid}`, "appointments:changed", { id });
+  if (action === "cancel") {
+    const other = appt.patientId === me.id ? appt.psychologistId : appt.patientId;
+    await notify(prisma, other, cancellationNote(appt, me.name));
+  }
   return NextResponse.json({ ok: true });
 });

@@ -14,3 +14,9 @@ test("does not flag ordinary sentences", () => {
     assert.equal(detectCrisis(t), false, t);
   }
 });
+
+test("recognises English crisis words typed in capitals (Turkish lowercasing turns I into ı)", () => {
+  assert.equal(detectCrisis("I WANT TO KILL MYSELF"), true);
+  assert.equal(detectCrisis("thinking about SUICIDE"), true);
+  assert.equal(detectCrisis("İNTİHAR etmeyi düşünüyorum"), true);
+});

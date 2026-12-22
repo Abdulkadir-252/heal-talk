@@ -7,8 +7,10 @@ const PATTERNS: RegExp[] = [
 ];
 
 export function detectCrisis(text: string): boolean {
-  const normalized = text.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
-  return PATTERNS.some((p) => p.test(normalized));
+  // Check both lowercase forms: Turkish lowercasing turns "I" into a dotless "ı" ("SUICIDE" -> "suıcıde"),
+  // which would hide English words typed in capitals; plain lowercasing mangles Turkish "İ".
+  const forms = [text.toLowerCase(), text.toLocaleLowerCase("tr-TR")].map((t) => t.replace(/\s+/g, " "));
+  return forms.some((t) => PATTERNS.some((p) => p.test(t)));
 }
 
 export const CRISIS_MESSAGE =

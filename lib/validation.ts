@@ -51,5 +51,15 @@ export const assistantSchema = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: text(1, 4000) })).min(1).max(20),
 });
 
+export const accountSchema = z.object({
+  name: text(2, 80),
+  phone: z.string().trim().max(20).regex(/^[+\d\s()-]*$/, "Use digits, spaces and + only.").optional(),
+  language: text(0, 30).optional(),
+});
+
+export const guideSchema = z.object({
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: text(1, 1000) })).min(1).max(12),
+});
+
 export const verifySchema = z.object({ decision: z.enum(["APPROVED", "REJECTED"]) });
 export const userStatusSchema = z.object({ status: z.enum(["ACTIVE", "SUSPENDED"]) });

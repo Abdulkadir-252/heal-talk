@@ -2,16 +2,17 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth.ts";
 import { LiveRefresh } from "./LiveRefresh.tsx";
 import { LogoutButton } from "./LogoutButton.tsx";
+import { NotificationBell } from "./NotificationBell.tsx";
 
 export async function Nav() {
   const user = await getSessionUser();
   const links: [string, string][] = !user
     ? [["/psychologists", "Find a psychologist"], ["/help", "Get help now"]]
     : user.role === "ADMIN"
-      ? [["/admin", "Admin"], ["/psychologists", "Psychologists"]]
+      ? [["/admin", "Overview"], ["/admin/appointments", "All appointments"], ["/psychologists", "Psychologists"]]
       : user.role === "PSYCHOLOGIST"
         ? [["/dashboard", "Today"], ["/appointments", "Schedule"], ["/messages", "Messages"], ["/settings", "Profile and hours"]]
-        : [["/dashboard", "Home"], ["/psychologists", "Find a psychologist"], ["/appointments", "Sessions"], ["/messages", "Messages"], ["/assistant", "Assistant"], ["/settings", "Account"]];
+        : [["/dashboard", "Home"], ["/psychologists", "Find a psychologist"], ["/appointments", "Sessions"], ["/messages", "Messages"], ["/assistant", "Assistant"], ["/settings", "Profile"]];
 
   return (
     <header className="border-b border-line bg-white/80 backdrop-blur">
@@ -30,7 +31,8 @@ export async function Nav() {
         </nav>
         {user ? (
           <div className="flex items-center gap-3 text-sm">
-            <span className="text-muted">{user.name}</span>
+            <NotificationBell />
+            <Link href="/settings" className="text-muted hover:text-pine hover:underline">{user.name}</Link>
             <LogoutButton />
             <LiveRefresh />
           </div>

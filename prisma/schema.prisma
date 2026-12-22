@@ -41,6 +41,8 @@ model User {
   role         Role
   status       AccountStatus @default(ACTIVE)
   isDemo       Boolean       @default(false)
+  phone        String? // optional, seen only by the person and admins
+  language     String? // preferred session language
   createdAt    DateTime      @default(now())
 
   psychologist         PsychologistProfile?
@@ -51,6 +53,7 @@ model User {
   messages             Message[]
   moodEntries          MoodEntry[]
   auditActions         AuditLog[]
+  notifications        Notification[]
 }
 
 model PsychologistProfile {
@@ -145,4 +148,19 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// In-app messages to one person: a new booking, a cancellation. Also emailed when email is set up.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // BOOKED, CANCELLED
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }

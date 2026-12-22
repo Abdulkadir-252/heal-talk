@@ -19,7 +19,10 @@ test("only the two participants can join, and only booked sessions", () => {
 });
 
 test("either participant can cancel before the start, nobody after", () => {
-  assert.equal(canCancel(appt, "pat", at(-60)), null);
+  assert.equal(canCancel(appt, "pat", at(-5 * 60)), null);
+  assert.match(canCancel(appt, "pat", at(-5 * 60 + 1))!, /5 hours/);
+  assert.match(canCancel(appt, "pat", at(-60))!, /5 hours/);
+  assert.equal(canCancel(appt, "psy", at(-60)), null);
   assert.equal(canCancel(appt, "psy", at(-1)), null);
   assert.match(canCancel(appt, "pat", at(1))!, /started/);
   assert.match(canCancel(appt, "stranger", at(-60))!, /someone else/);

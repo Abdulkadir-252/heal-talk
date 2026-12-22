@@ -20,4 +20,10 @@ services:
       - key: DATABASE_URL
         sync: false # paste your Neon connection string when Render asks
       - key: ANTHROPIC_API_KEY
-        sync: false # optional: switches on the AI wellbeing assistant
+        sync: false # optional: switches on the AI wellbeing assistant and the AI site guide
+      - key: RESEND_API_KEY
+        sync: false # optional: emails psychologists about new bookings
+      - key: MAIL_FROM
+        sync: false # optional: sender address for those emails
+      - key: APP_URL
+        value: https://heal-talk.onrender.com

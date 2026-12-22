@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminAction } from "@/components/AdminActions.tsx";
 import { getSessionUser } from "@/lib/auth.ts";
@@ -26,7 +27,10 @@ export default async function AdminPage() {
   const stats = [["Patients", counts[0]], ["Verified psychologists", counts[1]], ["Bookings this week", counts[2]], ["Messages this week", counts[3]]] as const;
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Admin</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Admin</h1>
+        <Link href="/admin/appointments" className="btn">See all appointments</Link>
+      </div>
       {me.isDemo && <p className="ok">Demo admin: you can see everything, but buttons won't change anything.</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(([label, value]) => <div key={label} className="panel"><p className="text-3xl font-bold text-pine" style={{ fontFamily: "var(--font-display)" }}>{value}</p><p className="text-muted">{label}</p></div>)}

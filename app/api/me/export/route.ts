@@ -9,9 +9,9 @@ export const GET = route(async () => {
   const data = await prisma.user.findUniqueOrThrow({
     where: { id: me.id },
     select: {
-      id: true, email: true, name: true, role: true, createdAt: true,
+      id: true, email: true, name: true, role: true, phone: true, language: true, createdAt: true,
       psychologist: { include: { availability: true } },
-      patientAppointments: true, psychologistAppts: true, moodEntries: true,
+      patientAppointments: true, psychologistAppts: true, moodEntries: true, notifications: true,
       messages: { select: { conversationId: true, body: true, createdAt: true } },
     },
   });
