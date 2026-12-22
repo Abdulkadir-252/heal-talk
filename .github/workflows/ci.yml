@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: healtalk
+          POSTGRES_PASSWORD: healtalk
+          POSTGRES_DB: healtalk
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U healtalk" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://healtalk:healtalk@localhost:5432/healtalk
+      AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      NEXT_TELEMETRY_DISABLED: 1
+      DISABLE_RATE_LIMITS: 1 # every test request comes from one address
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Unit tests (scheduling, booking rules, crisis detection, rate limits)
+        run: npm test
+      - name: Type check
+        run: npx prisma generate && npm run typecheck
+      - name: Database migrations and demo data
+        run: npx prisma migrate deploy && npm run db:seed
+      - name: Build
+        run: npm run build
+      - name: Start the server
+        run: |
+          NODE_ENV=production PORT=3000 node server.ts > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs localhost:3000/healthz && break; sleep 1; done
+      - name: End-to-end API tests
+        run: BASE_URL=http://localhost:3000 bash scripts/e2e.sh
+      - name: Real-time tests (chat, video signalling, booking race)
+        run: BASE_URL=http://localhost:3000 npm run test:realtime
+      - name: Browser video call test (two Chromium browsers with fake cameras)
+        run: |
+          npx playwright install --with-deps chromium
+          BASE_URL=http://localhost:3000 npm run test:video
+      - name: Server log
+        if: always()
+        run: cat server.log
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the Docker image
+        run: docker build -t heal-talk .

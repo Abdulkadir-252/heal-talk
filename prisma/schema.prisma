@@ -1,0 +1,148 @@
+// Heal Talk database schema (PostgreSQL).
+// Times are stored in UTC. The app shows and schedules them in Turkey time (UTC+3, no daylight saving).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  PSYCHOLOGIST
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum Verification {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         Role
+  status       AccountStatus @default(ACTIVE)
+  isDemo       Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+
+  psychologist         PsychologistProfile?
+  patientAppointments  Appointment[]         @relation("PatientAppointments")
+  psychologistAppts    Appointment[]         @relation("PsychologistAppointments")
+  patientConversations Conversation[]        @relation("PatientConversations")
+  psychConversations   Conversation[]        @relation("PsychologistConversations")
+  messages             Message[]
+  moodEntries          MoodEntry[]
+  auditActions         AuditLog[]
+}
+
+model PsychologistProfile {
+  userId          String       @id
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  bio             String
+  specialties     String[]
+  languages       String[]
+  sessionPrice    Int // Turkish lira per 50-minute session
+  yearsExperience Int
+  licenseNumber   String
+  verification    Verification @default(PENDING)
+  availability    AvailabilityRule[]
+}
+
+// A weekly opening, e.g. Monday 09:00-12:00. Minutes are counted from midnight, Turkey time.
+model AvailabilityRule {
+  id             String              @id @default(cuid())
+  psychologistId String
+  psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [userId], onDelete: Cascade)
+  weekday        Int // 0 = Sunday ... 6 = Saturday
+  startMinute    Int
+  endMinute      Int
+
+  @@index([psychologistId])
+}
+
+model Appointment {
+  id             String            @id @default(cuid())
+  patientId      String
+  patient        User              @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
+  psychologistId String
+  psychologist   User              @relation("PsychologistAppointments", fields: [psychologistId], references: [id], onDelete: Cascade)
+  startsAt       DateTime
+  endsAt         DateTime
+  status         AppointmentStatus @default(BOOKED)
+  reason         String? // what the patient wants to talk about (optional)
+  cancelledById  String?
+  createdAt      DateTime          @default(now())
+
+  @@index([psychologistId, startsAt])
+  @@index([patientId, startsAt])
+}
+
+// One private thread per patient-psychologist pair.
+model Conversation {
+  id             String    @id @default(cuid())
+  patientId      String
+  patient        User      @relation("PatientConversations", fields: [patientId], references: [id], onDelete: Cascade)
+  psychologistId String
+  psychologist   User      @relation("PsychologistConversations", fields: [psychologistId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  lastMessageAt  DateTime  @default(now())
+  messages       Message[]
+
+  @@unique([patientId, psychologistId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  createdAt      DateTime     @default(now())
+  readAt         DateTime?
+
+  @@index([conversationId, createdAt])
+}
+
+model MoodEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mood      Int // 1 (very low) to 5 (very good)
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Who did what in the admin panel.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  action    String
+  targetId  String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

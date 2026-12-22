@@ -1,0 +1,36 @@
+import { redirect } from "next/navigation";
+import { AccountActions } from "@/components/AccountActions.tsx";
+import { AvailabilityEditor } from "@/components/AvailabilityEditor.tsx";
+import { ProfileForm } from "@/components/ProfileForm.tsx";
+import { getSessionUser } from "@/lib/auth.ts";
+import { prisma } from "@/lib/db.ts";
+
+export const metadata = { title: "Settings" };
+export const dynamic = "force-dynamic";
+
+export default async function SettingsPage() {
+  const me = await getSessionUser();
+  if (!me) redirect("/login");
+  const profile = me.role === "PSYCHOLOGIST"
+    ? await prisma.psychologistProfile.findUniqueOrThrow({ where: { userId: me.id }, include: { availability: { orderBy: [{ weekday: "asc" }, { startMinute: "asc" }] } } })
+    : null;
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold">{profile ? "Profile and hours" : "Account"}</h1>
+      {me.isDemo && profile && <p className="ok">You're viewing the demo psychologist. Create your own account to edit a profile.</p>}
+      {profile && (
+        <>
+          <section className="panel"><h2 className="mb-4 text-xl font-bold">Public profile</h2><ProfileForm initial={profile} readOnly={me.isDemo} /></section>
+          <section className="panel"><h2 className="mb-4 text-xl font-bold">Weekly hours</h2>
+            <AvailabilityEditor initial={profile.availability.map(({ weekday, startMinute, endMinute }) => ({ weekday, startMinute, endMinute }))} readOnly={me.isDemo} />
+          </section>
+        </>
+      )}
+      <section className="panel">
+        <h2 className="mb-1 text-xl font-bold">Your data</h2>
+        <p className="mb-3 text-muted">Signed in as {me.email}. Download a copy of everything Heal Talk stores about you, or delete your account for good.</p>
+        <AccountActions isDemo={me.isDemo} />
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Heal Talk palette: calm pine and paper, with lilac kept for the moments that are about feelings. */
+@theme {
+  --color-paper: #f6f7f4;
+  --color-mist: #e4ece8;
+  --color-line: #cfdad5;
+  --color-ink: #17302b;
+  --color-muted: #52675f;
+  --color-pine: #24574c;
+  --color-pine-dark: #1a4038;
+  --color-lilac: #7d6bd6;
+  --color-lilac-soft: #ece8fb;
+  --color-alert: #b3261e;
+  --color-alert-soft: #fbe9e7;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-body), system-ui, sans-serif;
+}
+
+html { background: var(--color-paper); color: var(--color-ink); }
+body { @apply min-h-screen font-sans antialiased; font-size: 1.0625rem; line-height: 1.6; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; line-height: 1.15; }
+:focus-visible { outline: 3px solid var(--color-lilac); outline-offset: 2px; border-radius: 6px; }
+
+.panel { @apply rounded-xl border border-line bg-white p-5; }
+.field { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-base text-ink outline-none focus:border-pine; }
+.label { @apply mb-1 block text-sm font-semibold text-ink; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-pine px-4 py-2 font-semibold text-white transition-colors hover:bg-pine-dark disabled:cursor-not-allowed disabled:opacity-50; }
+.btn-quiet { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2 font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50; }
+.btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-alert px-4 py-2 font-semibold text-alert hover:bg-alert-soft disabled:opacity-50; }
+.chip { @apply inline-block rounded-full bg-mist px-3 py-0.5 text-sm text-pine-dark; }
+.error { @apply rounded-lg bg-alert-soft px-3 py-2 text-sm text-alert; }
+.ok { @apply rounded-lg bg-mist px-3 py-2 text-sm text-pine-dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
