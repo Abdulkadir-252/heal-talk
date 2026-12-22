@@ -11,3 +11,7 @@ test("leaves other URLs as they are", () => {
   const raw = "postgresql://healtalk:healtalk@localhost:5432/healtalk";
   assert.equal(directDatabaseUrl(raw), raw);
 });
+
+test("explains what to paste when the value is not a connection string", () => {
+  assert.throws(() => directDatabaseUrl("psql -h pg.neon.tech"), /starts with postgresql:\/\//);
+});
