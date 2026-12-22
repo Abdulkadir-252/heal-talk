@@ -6,7 +6,6 @@ import { userStatusSchema } from "@/lib/validation.ts";
 
 export const PATCH = route(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const admin = await requireUser("ADMIN");
-  if (admin.isDemo) throw new HttpError(403, "The demo admin can look around but can't change anything.");
   const { id } = await ctx.params;
   if (id === admin.id) throw new HttpError(422, "You can't suspend your own account.");
   const { status } = await parseBody(req, userStatusSchema);

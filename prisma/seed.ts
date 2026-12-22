@@ -4,6 +4,7 @@
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../lib/demo.ts";
+import { ensureOwnerAdmin } from "../lib/ownerAdmin.ts";
 import { localParts, localToUtc, addDays } from "../lib/time.ts";
 
 const prisma = new PrismaClient();
@@ -56,9 +57,6 @@ async function main() {
 
   const patient = await prisma.user.create({
     data: { email: DEMO_ACCOUNTS.patient, name: "Deniz (demo patient)", passwordHash, role: "PATIENT", isDemo: true },
-  });
-  await prisma.user.create({
-    data: { email: DEMO_ACCOUNTS.admin, name: "Admin (demo)", passwordHash, role: "ADMIN", isDemo: true },
   });
 
   const psychs = [];
@@ -123,7 +121,9 @@ async function main() {
     data: moods.map((mood, i) => ({ userId: patient.id, mood, createdAt: new Date(Date.now() - (moods.length - i) * 86_400_000) })),
   });
 
-  console.log(`Seeded demo data: 1 patient, ${psychs.length + 1} psychologists, 1 admin.`);
+  console.log(`Seeded demo data: 1 patient, ${psychs.length + 1} psychologists.`);
+  // The real admin is never a demo account: it comes from ADMIN_EMAIL and ADMIN_PASSWORD.
+  console.log(await ensureOwnerAdmin(prisma));
 }
 
 main().finally(() => prisma.$disconnect());

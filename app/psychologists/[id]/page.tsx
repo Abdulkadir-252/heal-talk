@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { Avatar } from "@/components/PsychCard.tsx";
+import { Avatar, DemoBadge } from "@/components/PsychCard.tsx";
+import { demoMismatch } from "@/lib/access.ts";
 import { BookingPanel } from "@/components/BookingPanel.tsx";
 import { MessageButton } from "@/components/MessageButton.tsx";
 import { getSessionUser } from "@/lib/auth.ts";
@@ -19,6 +20,7 @@ export default async function PsychologistPage({ params }: { params: Promise<{ i
   ]);
   if (!p || p.verification !== "APPROVED" || p.user.status !== "ACTIVE") notFound();
   const order = [1, 2, 3, 4, 5, 6, 0];
+  const mixed = me?.role === "PATIENT" ? demoMismatch(me.isDemo, p.user.isDemo) : null;
   const hours = order.map((d) => [WEEKDAYS[d], p.availability.filter((a) => a.weekday === d)] as const).filter(([, r]) => r.length);
 
   return (
@@ -29,7 +31,7 @@ export default async function PsychologistPage({ params }: { params: Promise<{ i
           <div>
             <h1 className="text-3xl font-bold">{p.user.name}</h1>
             <p className="text-muted">{p.title}, {p.yearsExperience} years of practice</p>
-            {p.user.isDemo && <p className="text-sm text-muted">Fictional demo profile</p>}
+            {p.user.isDemo && <div className="mt-1.5"><DemoBadge /></div>}
           </div>
         </header>
         <p className="text-lg">{p.bio}</p>
@@ -44,11 +46,12 @@ export default async function PsychologistPage({ params }: { params: Promise<{ i
             </ul>
           </div>
         </div>
-        {me?.role === "PATIENT" && <MessageButton withUserId={p.userId} label={`Message ${p.user.name.split(" ")[0] === "Dr." ? p.user.name : p.user.name.split(" ")[0]}`} />}
+        {me?.role === "PATIENT" && !mixed && <MessageButton withUserId={p.userId} label={`Message ${p.user.name.split(" ")[0] === "Dr." ? p.user.name : p.user.name.split(" ")[0]}`} />}
       </article>
       <aside className="panel h-fit lg:sticky lg:top-4">
         <h2 className="mb-4 text-xl font-bold">Book a session</h2>
-        <BookingPanel psychologistId={p.userId} canBook={me?.role === "PATIENT"} signedIn={!!me} />
+        {mixed ? <p className="ok">{mixed}</p> : <BookingPanel psychologistId={p.userId} canBook={me?.role === "PATIENT"} signedIn={!!me} />}
+        {p.user.isDemo && !mixed && <p className="mt-4 text-sm text-muted">This is a fictional profile for trying Heal Talk. Only demo accounts can book it.</p>}
       </aside>
     </div>
   );

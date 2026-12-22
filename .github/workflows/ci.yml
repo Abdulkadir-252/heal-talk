@@ -22,6 +22,8 @@ jobs:
       DATABASE_URL: postgresql://healtalk:healtalk@localhost:5432/healtalk
       AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       NEXT_TELEMETRY_DISABLED: 1
+      ADMIN_EMAIL: owner@example.com
+      ADMIN_PASSWORD: ci-only-admin-password
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

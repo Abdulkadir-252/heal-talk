@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth.ts";
 import { prisma } from "@/lib/db.ts";
+import { demoMismatch } from "@/lib/access.ts";
 import { HttpError, parseBody, route } from "@/lib/http.ts";
 import { openConversationSchema } from "@/lib/validation.ts";
 
@@ -13,6 +14,8 @@ export const POST = route(async (req: Request) => {
   let patientId: string, psychologistId: string;
   if (me.role === "PATIENT") {
     if (other.role !== "PSYCHOLOGIST" || other.psychologist?.verification !== "APPROVED") throw new HttpError(404, "That psychologist isn't available.");
+    const mixed = demoMismatch(me.isDemo, other.isDemo);
+    if (mixed) throw new HttpError(403, mixed);
     patientId = me.id; psychologistId = other.id;
   } else {
     // A psychologist can only message patients who have booked with them.

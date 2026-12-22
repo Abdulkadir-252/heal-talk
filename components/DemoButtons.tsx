@@ -6,7 +6,6 @@ import { api } from "@/lib/fetcher.ts";
 const ROLES = [
   { role: "patient", label: "Try as a patient", hint: "Book, message, check in, use the assistant" },
   { role: "psychologist", label: "Try as a psychologist", hint: "Dr. Elif Arslan's schedule and inbox" },
-  { role: "admin", label: "Try as an admin", hint: "Verification queue and users (read-only)" },
 ] as const;
 
 export function DemoButtons() {
@@ -18,14 +17,14 @@ export function DemoButtons() {
       {ROLES.map((r) => (
         <button
           key={r.role}
-          className="btn-quiet w-full flex-col items-start text-left"
+          className="btn-quiet w-full flex-col items-start rounded-2xl text-left"
           disabled={busy !== null}
           onClick={async () => {
             setBusy(r.role);
             setError("");
             try {
-              const { role } = await api<{ role: string }>("/api/auth/demo", "POST", { role: r.role });
-              router.push(role === "ADMIN" ? "/admin" : "/dashboard");
+              await api<{ role: string }>("/api/auth/demo", "POST", { role: r.role });
+              router.push("/dashboard");
               router.refresh();
             } catch (e) {
               setError((e as Error).message);

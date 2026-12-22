@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
+import { demoMismatch } from "./access.ts";
 import { HttpError } from "./http.ts";
 import { bookingProblem, SESSION_MINUTES } from "./slots.ts";
 
@@ -19,11 +20,14 @@ export async function bookAppointment(
       return await prisma.$transaction(async (tx) => {
         const psych = await tx.psychologistProfile.findUnique({
           where: { userId: input.psychologistId },
-          include: { availability: true, user: { select: { status: true } } },
+          include: { availability: true, user: { select: { status: true, isDemo: true } } },
         });
         if (!psych || psych.verification !== "APPROVED" || psych.user.status !== "ACTIVE") {
           throw new HttpError(404, "This psychologist isn't taking bookings.");
         }
+        const patient = await tx.user.findUnique({ where: { id: input.patientId }, select: { isDemo: true } });
+        const mixed = demoMismatch(patient?.isDemo ?? false, psych.user.isDemo);
+        if (mixed) throw new HttpError(403, mixed);
         const end = new Date(input.startsAt.getTime() + SESSION_MINUTES * MINUTE);
         const dayStart = new Date(input.startsAt.getTime() - 24 * 60 * MINUTE);
         const dayEnd = new Date(input.startsAt.getTime() + 24 * 60 * MINUTE);

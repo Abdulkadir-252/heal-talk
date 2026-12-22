@@ -37,7 +37,8 @@ model User {
   id           String        @id @default(cuid())
   email        String        @unique
   name         String
-  passwordHash String
+  passwordHash String? // null for accounts that only sign in with Google
+  googleSub    String?       @unique // Google's account id, once linked
   role         Role
   status       AccountStatus @default(ACTIVE)
   isDemo       Boolean       @default(false)

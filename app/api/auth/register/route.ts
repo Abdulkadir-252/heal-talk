@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { ownerAdminEmail } from "@/lib/access.ts";
 import { createSession, hashPassword } from "@/lib/auth.ts";
 import { prisma } from "@/lib/db.ts";
 import { clientIp, HttpError, parseBody, route } from "@/lib/http.ts";
 import { registerLimiter } from "@/lib/limits.ts";
+import { notify } from "@/lib/notify.ts";
 import { registerSchema } from "@/lib/validation.ts";
 
+// Patients are signed in straight away. Psychologists are applicants: they can sign in only after
+// the admin has checked their licence, so they get no session here and the admin is told.
 export const POST = route(async (req: Request) => {
   const limit = registerLimiter(clientIp(req));
   if (!limit.ok) throw new HttpError(429, `Too many sign-ups from this network. Try again in ${limit.retryAfterSec} seconds.`);
@@ -13,6 +17,7 @@ export const POST = route(async (req: Request) => {
   if (input.role === "PSYCHOLOGIST" && (!input.title || !input.licenseNumber)) {
     throw new HttpError(400, "Psychologists need a professional title and a licence number.");
   }
+  if (input.email === ownerAdminEmail()) throw new HttpError(409, "An account with this email already exists.");
   try {
     const user = await prisma.user.create({
       data: {
@@ -25,6 +30,18 @@ export const POST = route(async (req: Request) => {
         } : undefined,
       },
     });
+    if (input.role === "PSYCHOLOGIST") {
+      const admin = await adminUser();
+      if (admin) {
+        await notify(prisma, admin.id, {
+          kind: "APPLICATION",
+          title: `New psychologist application: ${input.name}`,
+          body: `${input.title}, licence ${input.licenseNumber}. Check the licence, then approve or reject the application.`,
+          link: "/admin",
+        });
+      }
+      return NextResponse.json({ id: user.id, role: user.role, pending: true }, { status: 201 });
+    }
     await createSession(user.id);
     return NextResponse.json({ id: user.id, role: user.role }, { status: 201 });
   } catch (err) {
@@ -34,3 +51,8 @@ export const POST = route(async (req: Request) => {
     throw err;
   }
 });
+
+async function adminUser() {
+  const email = ownerAdminEmail();
+  return email ? prisma.user.findFirst({ where: { email, role: "ADMIN" }, select: { id: true } }) : null;
+}

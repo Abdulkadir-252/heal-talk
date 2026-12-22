@@ -69,11 +69,22 @@ await left;
 ok("leaving tells the other person", true);
 
 // 6. Ten people try to book the same slot at the same moment: exactly one gets it.
-const slots = await (await fetch(`${BASE}/api/psychologists/${psych.json.id}/slots`)).json();
+// Real patients can't book example profiles, so a real psychologist applies and the admin approves them.
+async function send(method: string, path: string, body: unknown, cookie: string) {
+  return (await fetch(BASE + path, { method, headers: { "content-type": "application/json", cookie }, body: JSON.stringify(body) })).status;
+}
+const stamp = Date.now();
+const applicant = await post("/api/auth/register", { name: "Race Psychologist", email: `race-psych-${stamp}@example.com`, password: "long-enough-pw", role: "PSYCHOLOGIST", title: "Psychologist", licenseNumber: `RACE-${stamp}` });
+const admin = await post("/api/auth/login", { email: process.env.ADMIN_EMAIL ?? "owner@example.com", password: process.env.ADMIN_PASSWORD ?? "ci-only-admin-password" });
+ok("admin signs in to approve a psychologist", admin.status === 200);
+ok("approval", (await send("PATCH", `/api/admin/psychologists/${applicant.json.id}`, { decision: "APPROVED" }, admin.cookie)) === 200);
+const racePsych = await post("/api/auth/login", { email: `race-psych-${stamp}@example.com`, password: "long-enough-pw" });
+ok("hours set", (await send("PUT", "/api/me/availability", { rules: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMinute: 480, endMinute: 1320 })) }, racePsych.cookie)) === 200);
+const slots = await (await fetch(`${BASE}/api/psychologists/${applicant.json.id}/slots`)).json();
 const slot = slots.slots.at(-1);
 const racers = await Promise.all(Array.from({ length: 10 }, (_, i) =>
   post("/api/auth/register", { name: `Racer ${i}`, email: `racer-${i}-${Date.now()}@example.com`, password: "long-enough-pw", role: "PATIENT" })));
-const results = await Promise.all(racers.map((r) => post("/api/appointments", { psychologistId: psych.json.id, startsAt: slot }, r.cookie)));
+const results = await Promise.all(racers.map((r) => post("/api/appointments", { psychologistId: applicant.json.id, startsAt: slot }, r.cookie)));
 const wins = results.filter((r) => r.status === 201).length;
 ok(`simultaneous bookings: 1 succeeded, ${results.length - wins} told the slot was taken`, wins === 1 && results.every((r) => r.status === 201 || r.status === 409));
 

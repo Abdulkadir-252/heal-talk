@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
-/* Heal Talk palette: calm pine and paper, with lilac kept for the moments that are about feelings. */
+/*
+ * Heal Talk palette: deep pine and paper for trust, sage for calm surfaces, a warm dawn tone for the
+ * few moments that are about hope (next free session, "you're booked"), and lilac kept for feelings.
+ */
 @theme {
   --color-paper: #f6f7f4;
   --color-mist: #e4ece8;
-  --color-line: #cfdad5;
-  --color-ink: #17302b;
-  --color-muted: #52675f;
+  --color-sage: #c9dad2;
+  --color-line: #d3ddd8;
+  --color-ink: #14302a;
+  --color-muted: #4f655d;
   --color-pine: #24574c;
-  --color-pine-dark: #1a4038;
+  --color-pine-dark: #173f37;
+  --color-pine-deep: #0f2e28;
+  --color-dawn: #f4c9a8;
+  --color-dawn-soft: #fbeee3;
   --color-lilac: #7d6bd6;
   --color-lilac-soft: #ece8fb;
   --color-alert: #b3261e;
@@ -17,21 +24,38 @@
   --font-display: var(--font-display), var(--font-body), system-ui, sans-serif;
 }
 
-html { background: var(--color-paper); color: var(--color-ink); }
+html { background: var(--color-paper); color: var(--color-ink); scroll-behavior: smooth; }
 body { @apply min-h-screen font-sans antialiased; font-size: 1.0625rem; line-height: 1.6; }
-h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; line-height: 1.15; }
-:focus-visible { outline: 3px solid var(--color-lilac); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid var(--color-lilac); outline-offset: 2px; }
 
-.panel { @apply rounded-xl border border-line bg-white p-5; }
-.field { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-base text-ink outline-none focus:border-pine; }
-.label { @apply mb-1 block text-sm font-semibold text-ink; }
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-pine px-4 py-2 font-semibold text-white transition-colors hover:bg-pine-dark disabled:cursor-not-allowed disabled:opacity-50; }
-.btn-quiet { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2 font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50; }
-.btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-alert px-4 py-2 font-semibold text-alert hover:bg-alert-soft disabled:opacity-50; }
+/* In the components layer, so a utility class on the element (px-6, rounded-2xl…) can still adjust it. */
+@layer components {
+.panel { @apply rounded-2xl border border-line bg-white p-5 sm:p-6; }
+.field { @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink outline-none transition-colors focus:border-pine focus:ring-2 focus:ring-pine/15; }
+.label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-pine px-5 py-2.5 font-semibold text-white transition-colors hover:bg-pine-dark disabled:cursor-not-allowed disabled:opacity-50; }
+.btn-quiet { @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 font-semibold text-ink transition-colors hover:border-pine/40 hover:bg-mist disabled:opacity-50; }
+.btn-light { @apply inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 font-semibold text-pine-dark transition-colors hover:bg-dawn-soft; }
+.btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-full border border-alert px-5 py-2.5 font-semibold text-alert hover:bg-alert-soft disabled:opacity-50; }
 .chip { @apply inline-block rounded-full bg-mist px-3 py-0.5 text-sm text-pine-dark; }
-.error { @apply rounded-lg bg-alert-soft px-3 py-2 text-sm text-alert; }
-.ok { @apply rounded-lg bg-mist px-3 py-2 text-sm text-pine-dark; }
+.error { @apply rounded-xl bg-alert-soft px-3.5 py-2.5 text-sm text-alert; }
+.ok { @apply rounded-xl bg-mist px-3.5 py-2.5 text-sm text-pine-dark; }
+}
+
+/* The site's one signature shape: an arched window, used for photographs. */
+.arch { border-radius: 999px 999px 1.5rem 1.5rem; overflow: hidden; }
+
+/* One orchestrated moment: the hero settles in on first load. */
+@keyframes settle { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.settle { animation: settle 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.settle-late { animation: settle 0.7s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Section links land below the sticky header. */
+[id] { scroll-margin-top: 5.5rem; }

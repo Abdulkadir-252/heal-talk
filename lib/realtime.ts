@@ -3,6 +3,7 @@
 import type { Server, Socket } from "socket.io";
 import type { PrismaClient } from "@prisma/client";
 import { canJoinSession } from "./appointments.ts";
+import { signInProblem } from "./access.ts";
 import { readCookie, SESSION_COOKIE, verifySession } from "./session.ts";
 
 type Ack = (res: { ok: boolean; error?: string; initiator?: boolean }) => void;
@@ -11,8 +12,10 @@ const MAX_SIGNAL_BYTES = 20_000;
 export function attachRealtime(io: Server, prisma: PrismaClient): void {
   io.use(async (socket, next) => {
     const userId = await verifySession(readCookie(socket.handshake.headers.cookie, SESSION_COOKIE));
-    const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, status: true } }) : null;
-    if (!user || user.status !== "ACTIVE") return next(new Error("unauthorized"));
+    const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: {
+      id: true, name: true, email: true, role: true, status: true, psychologist: { select: { verification: true } },
+    } }) : null;
+    if (!user || signInProblem(user)) return next(new Error("unauthorized"));
     socket.data.user = { id: user.id, name: user.name };
     next();
   });

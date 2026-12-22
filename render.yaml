@@ -19,6 +19,16 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false # paste your Neon connection string when Render asks
+      - key: ADMIN_EMAIL
+        sync: false # the one admin's email (yours). Only this account can open the admin pages
+      - key: ADMIN_PASSWORD
+        sync: false # the admin's password, at least 12 characters
+      - key: ADMIN_NAME
+        value: Farxaan
+      - key: GOOGLE_CLIENT_ID
+        sync: false # optional: switches on "Continue with Google"
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false # optional: switches on the AI wellbeing assistant and the AI site guide
       - key: RESEND_API_KEY
