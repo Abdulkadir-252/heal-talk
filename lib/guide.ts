@@ -9,6 +9,10 @@ export const GUIDE_WELCOME =
   "Hi, welcome to Heal Talk. I'm the site guide. I can explain how booking works, help you find a psychologist, " +
   "or show you around. What would you like to know?";
 
+export const GUIDE_WELCOME_TR =
+  "Merhaba, Heal Talk'a hoş geldiniz. Ben site rehberiyim. Randevunun nasıl alındığını anlatabilir, size uygun bir psikolog " +
+  "bulmanıza yardım edebilir ya da sitede yolunuzu gösterebilirim. Ne öğrenmek istersiniz?";
+
 export const GUIDE_STARTERS = ["Help me find a psychologist for anxiety", "How do I book a session?", "How do video sessions work?", "Can I cancel?", "Is it private?", "I'm a psychologist"];
 
 const FACTS = {
@@ -26,15 +30,30 @@ const FACTS = {
   hours: "Each psychologist sets their own weekly hours, so free times differ. Times are always shown in Turkey time (UTC+3).",
 } as const;
 
+const FACTS_TR: Record<keyof typeof FACTS, string> = {
+  book: "Randevu almak için “Find a psychologist” sayfasını açın, uzmanlık alanları ve dilleri size uyan birini seçin, takviminden boş bir 50 dakikalık saat seçin (Türkiye saati) ve onaylayın. Önce ücretsiz bir danışan hesabı açmanız gerekir. Psikolog hemen bilgilendirilir.",
+  find: "“Find a psychologist” sayfasında doğrulanmış tüm psikologlar uzmanlık alanları, konuştukları diller, deneyim yılları ve seans ücretleriyle listelenir. Uzmanlık alanına ve dile göre filtreleyebilir, boş saatleri görmek için bir profili açabilirsiniz.",
+  cancel: `Randevunuzu başlamasına ${CANCEL_NOTICE_HOURS} saat kalana kadar “Sessions” sayfasından iptal edebilirsiniz; psikoloğunuz hemen bilgilendirilir. Daha yakın bir zamanda lütfen psikoloğunuza mesaj yazın.`,
+  video: "Seanslar tarayıcınızda görüntülü olarak yapılır, uygulama yüklemeniz gerekmez. Oda başlangıçtan 15 dakika önce açılır: “Sessions” sayfasına gidip “Join video session” düğmesine basın. Görüntü ve ses doğrudan sizinle psikoloğunuz arasında iletilir (eşler arası).",
+  price: "Her psikolog 50 dakikalık seansın ücretini kendisi belirler; ücret Türk lirası olarak profilinde ve listede görünür.",
+  privacy: "Seanslarınızı ve mesajlarınızı yalnızca siz ve psikoloğunuz görebilirsiniz. Şifreler özetlenerek (hash) saklanır, oturum çerezi betiklerce okunamaz ve görüntü doğrudan ikiniz arasında iletilir. “Profile” sayfasından tüm verilerinizi indirebilir ya da hesabınızı istediğiniz zaman silebilirsiniz.",
+  account: "“Create account” düğmesi sağ üstte. Danışanlar hemen randevu alabilir. Psikologlar unvanlarını ve lisans numaralarını girer; listede görünmeden önce bir yönetici bunu doğrular.",
+  psychologist: "Psikologlar lisans numaralarıyla hesap oluşturur. Bir yönetici doğruladıktan sonra haftalık çalışma saatlerini ve herkese açık profillerini düzenler, biri randevu aldığında mesaj alır ve danışanlarıyla görüntülü görüşür.",
+  messages: "Randevu aldıktan sonra psikoloğunuzla “Messages” sayfasından yazışabilirsiniz. İkiniz de çevrimiçiyken mesajlar anında ulaşır.",
+  language: "Psikologlar çalıştıkları dilleri (Türkçe, İngilizce, Arapça gibi) listeler. “Find a psychologist” sayfasında dile göre filtreleyebilir, tercih ettiğiniz dili “Profile” sayfasından seçebilirsiniz.",
+  assistant: "Giriş yapan danışanların seanslar arasında destek için bir iyi oluş asistanı da vardır (menüde “Assistant”). Asistan bir terapist değildir.",
+  hours: "Her psikolog kendi haftalık çalışma saatlerini belirler, bu yüzden boş saatler farklıdır. Saatler her zaman Türkiye saatiyle (UTC+3) gösterilir.",
+};
+
 const TOPICS: [keyof typeof FACTS, RegExp][] = [
   ["psychologist", /i('| a)?m a (psycholog|therap|doctor)|psikolog olarak|join as|for psychologists|work (here|with you)/],
   ["cancel", /cancel|iptal|reschedul|change my (session|appointment)/],
-  ["video", /video|camera|kamera|call|görüntülü|join (the|a|my)? ?(video|session|call|room)|room|online session/],
+  ["video", /video|camera|kamera|call|görüntülü|görüşme|join (the|a|my)? ?(video|session|call|room)|room|online session/],
   ["price", /price|cost|fee|pay|how much|ücret|fiyat|lira|\btl\b/],
   ["privacy", /privacy|private|secure|security|safe|confiden|gizli|güvenli|data|kvkk|gdpr/],
-  ["book", /book|appointment|randevu|schedule|reserve|session/],
-  ["find", /find|search|choose|which psycholog|specialt|doctor|therapist|psikolog/],
-  ["account", /sign ?up|register|account|log ?in|sign ?in|kayıt|hesap|password/],
+  ["book", /book|appointment|randevu|schedule|reserve|session|seans/],
+  ["find", /find|search|choose|which psycholog|specialt|doctor|therapist|psikolog|bul|ara(m|y)|seç|uzman/],
+  ["account", /sign ?up|register|account|log ?in|sign ?in|kayıt|hesap|password|şifre|giriş|üye/],
   ["messages", /message|chat|mesaj|write to/],
   ["language", /language|dil|english|turkish|türkçe|arabic|somali/],
   ["assistant", /assistant|\bai\b|bot|asistan/],
@@ -72,13 +91,28 @@ function lower(s: string): string {
   return `${s.toLowerCase()} ${s.toLocaleLowerCase("tr-TR")}`;
 }
 
-function when(d: Date | null): string {
-  if (!d) return "no free time in the next two weeks";
+/** True when the message reads as Turkish: Turkish letters or common Turkish words. */
+export function isTurkish(text: string): boolean {
+  // Plain lowercasing: the Turkish locale would turn an English "I" into the Turkish letter "ı".
+  const t = text.toLowerCase();
+  return /[ğışçöü]/.test(t) || /(^|[^a-z])(merhaba|selam|nasıl|nasil|nedir|için|icin|var mı|mı|mi|mu|mü|ve|bir|yok|istiyorum|arıyorum|ariyorum|randevu\w*|psikolog\w*|seans\w*|iptal|edebilir\w*|alabilir\w*|miyim|misin|musun|nerede|hangi|neden|nasıl\w*|nasil\w*|ücret|ucret|teşekkür|tesekkur|lütfen|lutfen|yardım|yardim)([^a-z]|$)/.test(t);
+}
+
+function when(d: Date | null, tr = false): string {
+  if (!d) return tr ? "önümüzdeki iki hafta boş saati yok" : "no free time in the next two weeks";
+  if (tr) {
+    const f = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return `ilk boş saat ${f.format(d)} (Türkiye saati)`;
+  }
   const f = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Istanbul", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return `next free ${f.format(d)} (Turkey time)`;
 }
 
-function describe(p: GuidePsych): string {
+function describe(p: GuidePsych, tr = false): string {
+  if (tr) {
+    return `${p.name}, ${p.title}${p.isDemo ? " (örnek profil)" : ""}: ${p.specialties.join(", ")}; konuştuğu diller: ${p.languages.join(", ")}; ` +
+      `${p.years} yıl deneyim; seans başına ${p.price} TL; ${when(p.nextFree, true)}. Profil: /psychologists/${p.id}`;
+  }
   return `${p.name}, ${p.title}${p.isDemo ? " (example profile)" : ""}: ${p.specialties.join(", ")}; speaks ${p.languages.join(", ")}; ` +
     `${p.years} years' experience; ${p.price} TL per session; ${when(p.nextFree)}. Profile: /psychologists/${p.id}`;
 }
@@ -108,15 +142,27 @@ export function directoryText(dir: GuidePsych[]): string {
 /** Answers from the built-in facts and the live directory. Used when the AI isn't configured. */
 export function guideReply(question: string, dir: GuidePsych[] = []): string {
   const q = lower(question);
-  if (/^(hi|hello|hey|merhaba|selam|salam)\b/.test(question.trim().toLowerCase())) return GUIDE_WELCOME;
-  if (/thank|teşekkür|sağ ?ol/.test(q)) return "You're welcome. If you need anything else, I'm here.";
-  const picks = /i('| a)?m a (psycholog|therap|doctor)/.test(q) ? [] : recommend(question, dir);
+  const tr = isTurkish(question);
+  const greet = question.trim().toLocaleLowerCase("tr-TR");
+  if (/^(merhaba|selam)([^a-zçğıöşü]|$)/.test(greet)) return GUIDE_WELCOME_TR;
+  if (/^(hi|hello|hey|salam)\b/.test(question.trim().toLowerCase())) return GUIDE_WELCOME;
+  if (/teşekkür|tesekkur|sağ ?ol|sag ?ol/.test(q)) return "Rica ederim. Başka bir şeye ihtiyacınız olursa buradayım.";
+  if (/thank/.test(q)) return "You're welcome. If you need anything else, I'm here.";
+  const picks = /i('| a)?m a (psycholog|therap|doctor)|psikoloğum|psikologum|psikolog olarak/.test(q) ? [] : recommend(question, dir);
   if (picks.length) {
-    return `These psychologists may suit you:\n\n${picks.map(describe).join("\n\n")}\n\n` +
+    if (tr) {
+      return `Size uygun olabilecek psikologlar:\n\n${picks.map((p) => describe(p, true)).join("\n\n")}\n\n` +
+        "Tüm boş saatleri görmek ve randevu almak için bir profili açın. Randevu için ücretsiz bir danışan hesabı gerekir.";
+    }
+    return `These psychologists may suit you:\n\n${picks.map((p) => describe(p)).join("\n\n")}\n\n` +
       "Open a profile to see all their free times and book. You need a free patient account to book.";
   }
-  const hits = TOPICS.filter(([, re]) => re.test(q)).map(([k]) => FACTS[k]);
+  const hits = TOPICS.filter(([, re]) => re.test(q)).map(([k]) => (tr ? FACTS_TR : FACTS)[k]);
   if (hits.length) return hits.slice(0, 2).join("\n\n");
+  if (tr) {
+    return "Randevu alma, psikolog bulma, görüntülü seanslar, iptal, ücretler, gizlilik ve hesaplar konusunda yardımcı olabilirim. " +
+      "Örneğin \"Nasıl randevu alırım?\" diye sorabilirsiniz. Şu anda zor bir an yaşıyorsanız, “Get help now” sayfasında kimi arayabileceğiniz yazıyor.";
+  }
   return "I can help with booking, finding a psychologist, video sessions, cancelling, prices, privacy and accounts. " +
     "Try asking, for example, \"How do I book a session?\". If you're struggling right now, the Get help now page lists who to call.";
 }

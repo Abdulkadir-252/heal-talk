@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GUIDE_WELCOME, type GuidePsych, guideReply, guideSystem, recommend } from "./guide.ts";
+import { GUIDE_WELCOME, GUIDE_WELCOME_TR, type GuidePsych, guideReply, guideSystem, isTurkish, recommend } from "./guide.ts";
 
 test("greets visitors", () => {
   assert.equal(guideReply("Hello!"), GUIDE_WELCOME);
-  assert.equal(guideReply("merhaba"), GUIDE_WELCOME);
+  assert.equal(guideReply("merhaba"), GUIDE_WELCOME_TR);
 });
 
 test("answers the common questions from the site's facts", () => {
@@ -12,7 +12,7 @@ test("answers the common questions from the site's facts", () => {
   assert.match(guideReply("Can I cancel my appointment?"), /5 hours/);
   assert.match(guideReply("how does the video call work"), /15 minutes before/);
   assert.match(guideReply("Is my data private?"), /only to you and your psychologist/);
-  assert.match(guideReply("Randevumu iptal edebilir miyim?"), /5 hours/);
+  assert.match(guideReply("Randevumu iptal edebilir miyim?"), /5 saat kalana kadar/);
   assert.match(guideReply("I'm a psychologist, can I join?"), /licence/);
 });
 
@@ -66,4 +66,22 @@ test("understands Turkish word forms and keeps anxiety apart from work stress", 
   assert.deepEqual(recommend("Çocuğum için psikolog arıyorum", [...DIR, kids]).map((p) => p.id), ["k1"]);
   assert.deepEqual(recommend("I have anxiety", [...DIR, can]).map((p) => p.id), ["p1"]);
   assert.deepEqual(recommend("work stress is too much", [...DIR, can]).map((p) => p.id), ["c1", "p1"]); // real profiles before example ones
+});
+
+test("answers Turkish questions in Turkish and English ones in English", () => {
+  assert.ok(isTurkish("Nasıl randevu alırım?"));
+  assert.ok(isTurkish("randevu nasil alinir"));
+  assert.ok(!isTurkish("How do I book a session?"));
+  assert.ok(!isTurkish("Is it private?"));
+  assert.equal(guideReply("Merhaba"), GUIDE_WELCOME_TR);
+  assert.equal(guideReply("Hello"), GUIDE_WELCOME);
+  assert.match(guideReply("Nasıl randevu alırım?"), /Randevu almak için “Find a psychologist”/);
+  assert.match(guideReply("How do I book a session?"), /^To book:/);
+  assert.match(guideReply("Randevumu iptal edebilir miyim?"), /iptal edebilirsiniz/);
+  assert.match(guideReply("Teşekkürler"), /^Rica ederim/);
+  assert.match(guideReply("asdf qwerty ğ"), /yardımcı olabilirim/);
+  const tr = guideReply("Kaygı ve panik atak için psikolog arıyorum", DIR);
+  assert.match(tr, /^Size uygun olabilecek psikologlar/);
+  assert.match(tr, /seans başına \d+ TL/);
+  assert.match(tr, /Profil: \/psychologists\/p1/);
 });
