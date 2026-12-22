@@ -22,7 +22,6 @@ jobs:
       DATABASE_URL: postgresql://healtalk:healtalk@localhost:5432/healtalk
       AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       NEXT_TELEMETRY_DISABLED: 1
-      DISABLE_RATE_LIMITS: 1 # every test request comes from one address
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -40,7 +39,8 @@ jobs:
         run: npm run build
       - name: Start the server
         run: |
-          NODE_ENV=production PORT=3000 node server.ts > server.log 2>&1 &
+          # Rate limits off for this test server only: every test request comes from one address.
+          DISABLE_RATE_LIMITS=1 NODE_ENV=production PORT=3000 node server.ts > server.log 2>&1 &
           for i in $(seq 1 60); do curl -fs localhost:3000/healthz && break; sleep 1; done
       - name: End-to-end API tests
         run: BASE_URL=http://localhost:3000 bash scripts/e2e.sh
@@ -52,7 +52,7 @@ jobs:
           BASE_URL=http://localhost:3000 npm run test:video
       - name: Server log
         if: always()
-        run: cat server.log
+        run: cat server.log || true
 
   docker:
     needs: test
