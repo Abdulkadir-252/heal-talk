@@ -17,7 +17,7 @@
     "db:seed": "node prisma/seed.ts",
     "db:local": "node scripts/local-db.ts",
     "e2e": "bash scripts/e2e.sh",
-    "start:prod": "prisma migrate deploy && node prisma/seed.ts && node server.ts",
+    "start:prod": "node scripts/start.ts",
     "test:realtime": "node scripts/realtime-check.ts",
     "test:video": "node scripts/video-check.ts"
   },

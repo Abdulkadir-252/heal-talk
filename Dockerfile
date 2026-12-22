@@ -11,4 +11,4 @@ RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
 USER app
 EXPOSE 3000
 HEALTHCHECK CMD wget -qO- http://localhost:3000/healthz || exit 1
-CMD ["sh", "-c", "npx prisma migrate deploy && node prisma/seed.ts && node server.ts"]
+CMD ["node", "scripts/start.ts"]
