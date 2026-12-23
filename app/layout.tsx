@@ -9,6 +9,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Heal Talk: online therapy with licensed psychologists", template: "%s | Heal Talk" },
   description: "Find a psychologist, book a 50-minute session, message them between sessions and meet by secure video.",
+  metadataBase: new URL("https://heal-talk.onrender.com"),
+  icons: { icon: "/icon.svg" },
+  openGraph: { type: "website", siteName: "Heal Talk", images: [{ url: "/media/preview.jpg", width: 1200, height: 630, alt: "Heal Talk home page" }] },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
